@@ -1,0 +1,55 @@
+# 워크플로 이름
+name: Gakkai CI
+
+# 워크플로 실행 조건
+on:
+  # main 브랜치에 코드가 push되면 실행
+  push:
+    branches: [main]
+  # main 브랜치를 대상으로 pull request가 생성되거나 업데이트되면 실행
+  pull_request:
+    branches: [main]
+  # GitHub Actions 페이지에서 수동 실행 가능
+  workflow_dispatch:
+
+# 워크플로가 필요로 하는 최소 권한
+permissions:
+  contents: read
+
+# 실행할 작업 목록
+jobs:
+  verify:
+    # Ubuntu 러너에서 실행
+    runs-on: ubuntu-latest
+    # 작업 최대 실행 시간
+    timeout-minutes: 10
+    steps:
+      # 저장소 소스 코드를 러너에 체크아웃
+      - uses: actions/checkout@v6
+      # Node.js 환경 설정
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # package-lock.json 기준으로 의존성 설치
+      - name: Install
+        run: npm ci
+
+      # 테스트 실행
+      - name: Test price
+        run: npm test
+
+      # 프로젝트 빌드
+      - name: Build
+        run: npm run build
+
+      # 빌드 결과물 dist 폴더를 Artifact로 저장
+      - name: Save dist
+        uses: actions/upload-artifact@v6
+        with:
+          name: gakkai-dist
+          path: dist/
+          # dist 폴더가 없거나 비어 있으면 오류로 처리
+          if-no-files-found: error
+          # Artifact 보관 기간
+          retention-days: 3
